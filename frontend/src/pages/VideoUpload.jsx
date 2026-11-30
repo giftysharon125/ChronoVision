@@ -5,12 +5,11 @@ import {
   Clock, 
   Cctv, 
   Plus, 
+  Trash2, 
   Play, 
   CheckCircle2, 
   AlertTriangle,
-  Info,
-  Radio,
-  Compass
+  Info
 } from 'lucide-react';
 import { useForensic } from '../context/ForensicContext';
 
@@ -62,6 +61,7 @@ export default function VideoUpload() {
 
       addUploadedVideo(newVideo);
 
+      // Register camera if not already in roster
       if (!cameras.some(c => c.id === cameraId)) {
         setCameras(prev => [...prev, {
           id: cameraId,
@@ -77,63 +77,53 @@ export default function VideoUpload() {
       setIsProcessing(false);
       setSelectedFile(null);
       setPreviewUrl(null);
-      setStatusMessage({ type: 'success', text: `Successfully registered virtual sensor node ${cameraId}. Payload ready for timeline reconstruction.` });
+      setStatusMessage({ type: 'success', text: `Successfully registered virtual camera node ${cameraId}. Feed ready for timeline reconstruction.` });
     }, 1200);
   };
 
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="pb-3 border-b border-white/[0.07] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#00f5d4] shadow-[0_0_8px_#00f5d4] animate-pulse"></span>
-            <h1 className="text-2xl font-black tracking-tight text-white font-mono flex items-center space-x-2">
-              <span>STREAM INTAKE // SENSOR PAYLOAD DEPLOYMENT</span>
-            </h1>
-          </div>
-          <p className="text-xs text-slate-400 mt-1 font-mono">
-            Simulate multi-sensor drone / surveillance environments by uploading discrete video streams representing independent cameras.
-          </p>
-        </div>
+      <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center space-x-2">
+          <span>Multi-Camera Video Upload & Ingestion</span>
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Simulate multi-camera surveillance environments by uploading independent video recordings representing discrete physical cameras.
+        </p>
       </div>
 
-      {/* Info notice */}
-      <div className="p-4 rounded-2xl bg-[#090d15] border border-white/[0.07] text-slate-300 text-xs flex items-start space-x-3 shadow-hud-card font-mono text-[11px]">
-        <Info className="w-5 h-5 text-[#00f5d4] flex-shrink-0 mt-0.5" />
+      {/* Info notice about virtual camera simulation */}
+      <div className="p-4 rounded-xl bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/40 text-cyan-900 dark:text-cyan-200 text-xs flex items-start space-x-3 shadow-sm">
+        <Info className="w-5 h-5 text-cyan-600 dark:text-cyan-400 flex-shrink-0 mt-0.5" />
         <div className="leading-relaxed">
-          <span className="font-bold text-[#00f5d4]">VIRTUAL SENSOR SIMULATION: </span>
-          Each uploaded video file represents an independent virtual CCTV sensor. You can independently configure nominal recorded timestamps and simulated clock drift offsets (&plusmn; seconds) to replicate real-world desynchronized forensic challenges.
+          <span className="font-semibold text-cyan-950 dark:text-cyan-300">Virtual Camera Multi-Node Architecture: </span>
+          Each uploaded video file represents an independent virtual CCTV sensor. You can independently configure recorded hardware timestamps and simulated clock drift offsets (seconds faster or slower than actual wall-clock time) to replicate real-world multi-camera forensic challenges.
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Form: Ingest New Video Stream */}
-        <div className="lg:col-span-7 relative bg-[#090d15] border border-white/[0.08] rounded-2xl p-6 shadow-hud-card overflow-hidden">
-          <div className="hud-corner-tl"></div>
-          <div className="hud-corner-tr"></div>
-          <div className="hud-corner-bl"></div>
-          <div className="hud-corner-br"></div>
-
-          <h2 className="text-xs font-bold text-white uppercase tracking-widest font-mono mb-4 flex items-center space-x-2">
-            <UploadCloud className="w-4 h-4 text-[#00f5d4]" />
-            <span>Virtual Sensor Stream Configuration</span>
+        <div className="lg:col-span-7 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wider font-mono mb-4 flex items-center space-x-2">
+            <UploadCloud className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            <span>Virtual Camera Stream Configuration</span>
           </h2>
 
           <form onSubmit={handleSimulatedUpload} className="space-y-4">
             {/* File Drag and Drop Zone */}
-            <div className="border-2 border-dashed border-white/[0.1] hover:border-[#00f5d4]/50 rounded-2xl p-6 text-center cursor-pointer transition-colors bg-[#0c121d]/50 relative">
+            <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-teal-500 dark:hover:border-teal-500/50 rounded-xl p-6 text-center cursor-pointer transition-colors bg-slate-50 dark:bg-slate-900/40 relative">
               <input 
                 type="file" 
                 accept=".mp4,.avi,.mov,video/mp4,video/quicktime,video/x-msvideo"
                 onChange={handleFileChange}
                 className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
               />
-              <FileVideo className="w-10 h-10 text-[#00f5d4] mx-auto mb-2" />
-              <div className="text-xs font-bold font-mono text-white">
-                {selectedFile ? selectedFile.name : 'DROP SURVEILLANCE VIDEO FILE OR CLICK TO BROWSE'}
+              <FileVideo className="w-10 h-10 text-teal-600 dark:text-teal-400 mx-auto mb-2" />
+              <div className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                {selectedFile ? selectedFile.name : 'Drop CCTV video file or click to browse'}
               </div>
-              <p className="text-[11px] text-slate-500 mt-1 font-mono">
+              <p className="text-xs text-slate-500 mt-1">
                 Accepted video formats: MP4 (H.264), AVI, MOV (QuickTime)
               </p>
             </div>
@@ -141,72 +131,72 @@ export default function VideoUpload() {
             {/* Camera Assignment & Metadata */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1 font-bold">Sensor ID</label>
+                <label className="block text-xs font-mono uppercase text-slate-600 dark:text-slate-400 mb-1">Virtual Camera ID</label>
                 <div className="relative">
-                  <Cctv className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                  <Cctv className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input 
                     type="text" 
                     value={cameraId}
                     onChange={(e) => setCameraId(e.target.value)}
                     placeholder="e.g. CAM-04" 
-                    className="w-full pl-9 pr-3 py-2 bg-[#0c121d] border border-white/[0.1] rounded-xl text-xs text-white font-mono focus:border-[#00f5d4] outline-none"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:border-teal-500 outline-none"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1 font-bold">Sensor Location / Label</label>
+                <label className="block text-xs font-mono uppercase text-slate-600 dark:text-slate-400 mb-1">Camera Location / Name</label>
                 <input 
                   type="text" 
                   value={cameraName}
                   onChange={(e) => setCameraName(e.target.value)}
-                  placeholder="e.g. West Perimeter Gate" 
-                  className="w-full px-3 py-2 bg-[#0c121d] border border-white/[0.1] rounded-xl text-xs text-white font-mono focus:border-[#00f5d4] outline-none"
+                  placeholder="e.g. South Parking Gate" 
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:border-teal-500 outline-none"
                   required
                 />
               </div>
             </div>
 
             {/* Timestamp & Simulated Clock Offset */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[10px] uppercase text-slate-400 mb-1 font-bold">Recorded OSD Timestamp</label>
+                <label className="block text-xs font-mono uppercase text-slate-600 dark:text-slate-400 mb-1">Recorded Hardware Timestamp</label>
                 <input 
                   type="datetime-local" 
                   value={recordedTimestamp}
                   onChange={(e) => setRecordedTimestamp(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#0c121d] border border-white/[0.1] rounded-xl text-xs text-white focus:border-[#00f5d4] outline-none"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:border-teal-500 outline-none"
                   required
                 />
-                <span className="text-[10px] text-slate-500">Unsynchronized time displayed on video OSD</span>
+                <span className="text-[11px] text-slate-500">Unsynchronized time displayed on video OSD</span>
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase text-slate-400 mb-1 font-bold">Clock Offset (Seconds)</label>
+                <label className="block text-xs font-mono uppercase text-slate-600 dark:text-slate-400 mb-1">Simulated Clock Offset (Seconds)</label>
                 <div className="relative">
-                  <Clock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                  <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input 
                     type="number" 
                     step="0.1"
                     value={clockOffset}
                     onChange={(e) => setClockOffset(e.target.value)}
                     placeholder="+15.0 or -10.5" 
-                    className="w-full pl-9 pr-3 py-2 bg-[#0c121d] border border-white/[0.1] rounded-xl text-xs text-white focus:border-[#00f5d4] outline-none"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:border-teal-500 outline-none"
                     required
                   />
                 </div>
-                <span className="text-[10px] text-slate-500">Positive: clock was fast; Negative: clock was slow</span>
+                <span className="text-[11px] text-slate-500">Positive: clock was fast; Negative: clock was slow</span>
               </div>
             </div>
 
             {statusMessage && (
-              <div className={`p-3 rounded-xl text-xs font-mono flex items-center space-x-2 ${
-                statusMessage.type === 'error' ? 'bg-red-950/60 border border-red-500/40 text-red-200' :
-                statusMessage.type === 'success' ? 'bg-emerald-950/60 border border-emerald-500/40 text-emerald-200' :
-                'bg-[#0c121d] border border-white/[0.08] text-slate-300'
+              <div className={`p-3 rounded-lg text-xs flex items-center space-x-2 ${
+                statusMessage.type === 'error' ? 'bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-200' :
+                statusMessage.type === 'success' ? 'bg-teal-50 dark:bg-teal-950/60 border border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-200' :
+                'bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-300'
               }`}>
-                {statusMessage.type === 'error' ? <AlertTriangle className="w-4 h-4 text-red-400" /> : <CheckCircle2 className="w-4 h-4 text-[#00f5d4]" />}
+                {statusMessage.type === 'error' ? <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" /> : <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />}
                 <span>{statusMessage.text}</span>
               </div>
             )}
@@ -214,58 +204,58 @@ export default function VideoUpload() {
             <button
               type="submit"
               disabled={isProcessing}
-              className="w-full py-2.5 bg-[#00f5d4] hover:bg-[#00f5d4]/90 disabled:opacity-50 text-slate-950 font-bold font-mono rounded-xl text-xs transition-all flex items-center justify-center space-x-2 shadow-[0_0_20px_rgba(0,245,212,0.3)]"
+              className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold rounded-lg text-sm transition-all flex items-center justify-center space-x-2 shadow-sm"
             >
               {isProcessing ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></div>
-                  <span>DEPLOYING SENSOR PAYLOAD...</span>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>Processing Video Stream...</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  <span>REGISTER & INGEST SURVEILLANCE FEED</span>
+                  <span>Register & Ingest CCTV Feed</span>
                 </>
               )}
             </button>
           </form>
         </div>
 
-        {/* Right Panel: Ingested Video Feeds */}
+        {/* Right Panel: Active Video Feed Roster & Preview */}
         <div className="lg:col-span-5 space-y-4">
           {previewUrl && (
-            <div className="relative bg-[#090d15] border border-white/[0.08] rounded-2xl p-4 shadow-hud-card">
-              <h3 className="text-[10px] font-mono uppercase text-slate-400 mb-2 flex items-center space-x-2 font-bold tracking-wider">
-                <Play className="w-3.5 h-3.5 text-[#00f5d4]" />
+            <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+              <h3 className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400 mb-2 flex items-center space-x-2">
+                <Play className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 <span>Uploaded Video Preview</span>
               </h3>
               <video 
                 src={previewUrl} 
                 controls 
-                className="w-full rounded-xl max-h-56 bg-black border border-white/[0.08]"
+                className="w-full rounded-lg max-h-56 bg-black border border-slate-200 dark:border-slate-800"
               />
             </div>
           )}
 
-          <div className="relative bg-[#090d15] border border-white/[0.08] rounded-2xl p-5 shadow-hud-card">
-            <h3 className="text-xs font-bold text-white uppercase tracking-widest font-mono mb-3">
-              Ingested Video Payloads ({videos.length})
+          <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wider font-mono mb-3">
+              Ingested Video Streams ({videos.length})
             </h3>
             <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
               {videos.map((vid) => (
-                <div key={vid.id} className="p-3 bg-[#0c121e]/80 border border-white/[0.06] rounded-xl text-xs space-y-1.5 font-mono">
+                <div key={vid.id} className="p-3 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-lg text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-white">{vid.assignedCamera}</span>
-                    <span className="text-[9px] px-2 py-0.5 rounded-full bg-[#00f5d4]/10 text-[#00f5d4] border border-[#00f5d4]/30 font-bold">
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-200">{vid.assignedCamera}</span>
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-800">
                       {vid.status}
                     </span>
                   </div>
-                  <div className="text-slate-300 text-[11px] truncate">{vid.name}</div>
-                  <div className="flex justify-between text-slate-400 text-[10px]">
+                  <div className="text-slate-700 dark:text-slate-300 font-mono text-[11px] truncate">{vid.name}</div>
+                  <div className="flex justify-between text-slate-500 dark:text-slate-400 text-[11px] font-mono">
                     <span>Dur: {vid.duration} ({vid.fps} FPS)</span>
-                    <span className="text-[#00f5d4]">Offset: {vid.simulatedOffsetSec > 0 ? `+${vid.simulatedOffsetSec}s` : `${vid.simulatedOffsetSec}s`}</span>
+                    <span>Offset: {vid.simulatedOffsetSec > 0 ? `+${vid.simulatedOffsetSec}s` : `${vid.simulatedOffsetSec}s`}</span>
                   </div>
-                  <div className="text-[10px] text-slate-500">
+                  <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                     Recorded start: {vid.recordedTime}
                   </div>
                 </div>

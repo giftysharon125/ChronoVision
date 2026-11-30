@@ -68,6 +68,7 @@ export const initialEvents = [
 
 export const ForensicProvider = ({ children }) => {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [theme, setTheme] = useState('light'); // Default to light theme as requested!
   const [cameras, setCameras] = useState(initialCameras);
   const [videos, setVideos] = useState([
     {
@@ -109,6 +110,19 @@ export const ForensicProvider = ({ children }) => {
   const [selectedEvent, setSelectedEvent] = useState(initialEvents[0]);
   const [systemSyncStatus, setSystemSyncStatus] = useState('Synchronized (3 Cameras)');
   const [backendConnected, setBackendConnected] = useState(false);
+
+  // Sync HTML root class with theme
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
+  };
 
   // Sync state from FastAPI Backend
   const reloadFromBackend = async () => {
@@ -222,6 +236,9 @@ export const ForensicProvider = ({ children }) => {
     <ForensicContext.Provider value={{
       activeTab,
       setActiveTab,
+      theme,
+      setTheme,
+      toggleTheme,
       cameras,
       setCameras,
       videos,

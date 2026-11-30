@@ -1,75 +1,29 @@
 import React from 'react';
 
-export default function StatCard({ title, value, subtitle, icon: Icon, color = 'cyan', trend }) {
+export default function StatCard({ title, value, subtitle, icon: Icon, color = 'teal', trend }) {
   const colorMap = {
-    cyan: {
-      text: 'text-[#00f5d4]',
-      badge: 'border-[#00f5d4]/30 bg-[#00f5d4]/10 text-[#00f5d4]',
-      glow: 'shadow-[0_0_15px_rgba(0,245,212,0.12)]',
-      borderAccent: 'border-t-[#00f5d4]'
-    },
-    green: {
-      text: 'text-[#00ff88]',
-      badge: 'border-[#00ff88]/30 bg-[#00ff88]/10 text-[#00ff88]',
-      glow: 'shadow-[0_0_15px_rgba(0,255,136,0.12)]',
-      borderAccent: 'border-t-[#00ff88]'
-    },
-    amber: {
-      text: 'text-[#ffb703]',
-      badge: 'border-[#ffb703]/30 bg-[#ffb703]/10 text-[#ffb703]',
-      glow: 'shadow-[0_0_15px_rgba(255,183,3,0.12)]',
-      borderAccent: 'border-t-[#ffb703]'
-    },
-    blue: {
-      text: 'text-sky-400',
-      badge: 'border-sky-400/30 bg-sky-950/20 text-sky-400',
-      glow: 'shadow-[0_0_15px_rgba(56,189,248,0.12)]',
-      borderAccent: 'border-t-sky-400'
-    },
-    teal: {
-      text: 'text-teal-400',
-      badge: 'border-teal-400/30 bg-teal-950/20 text-teal-400',
-      glow: 'shadow-[0_0_15px_rgba(45,212,191,0.12)]',
-      borderAccent: 'border-t-teal-400'
-    },
-    emerald: {
-      text: 'text-emerald-400',
-      badge: 'border-emerald-400/30 bg-emerald-950/20 text-emerald-400',
-      glow: 'shadow-[0_0_15px_rgba(16,185,129,0.12)]',
-      borderAccent: 'border-t-emerald-400'
-    }
+    teal: 'text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-500/20 bg-teal-50 dark:bg-teal-950/20',
+    cyan: 'text-cyan-700 dark:text-cyan-400 border-cyan-200 dark:border-cyan-500/20 bg-cyan-50 dark:bg-cyan-950/20',
+    blue: 'text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-500/20 bg-sky-50 dark:bg-sky-950/20',
+    amber: 'text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-950/20',
+    emerald: 'text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20 bg-emerald-50 dark:bg-emerald-950/20',
   };
 
-  const currentTheme = colorMap[color] || colorMap.cyan;
+  const selectedColor = colorMap[color] || colorMap.teal;
 
   return (
-    <div className={`relative bg-[#090d15] border border-white/[0.07] rounded-2xl p-5 shadow-hud-card hover:border-white/[0.15] transition-all overflow-hidden ${currentTheme.glow}`}>
-      {/* Corner Reticle Accents */}
-      <div className="absolute top-0 left-0 w-2.5 h-2.5 border-t border-l border-[#00f5d4]/40 rounded-tl-sm"></div>
-      <div className="absolute top-0 right-0 w-2.5 h-2.5 border-t border-r border-[#00f5d4]/40 rounded-tr-sm"></div>
-
+    <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">{title}</span>
-        <div className={`p-2 rounded-xl border ${currentTheme.badge}`}>
-          <Icon className="w-4 h-4" />
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider font-mono">{title}</span>
+        <div className={`p-2 rounded-lg border ${selectedColor}`}>
+          <Icon className="w-5 h-5" />
         </div>
       </div>
-
       <div className="flex items-baseline space-x-2">
-        <span className="text-2xl font-extrabold font-mono text-white tracking-tight">{value}</span>
-        {trend && (
-          <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full ${currentTheme.badge}`}>
-            {trend}
-          </span>
-        )}
+        <span className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100">{value}</span>
+        {trend && <span className="text-xs text-teal-600 dark:text-teal-400 font-mono font-medium">{trend}</span>}
       </div>
-
-      {subtitle && (
-        <p className="text-[11px] text-slate-500 mt-2 font-mono flex items-center space-x-1.5">
-          <span className="w-1 h-1 rounded-full bg-slate-600"></span>
-          <span>{subtitle}</span>
-        </p>
-      )}
+      {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-sans">{subtitle}</p>}
     </div>
   );
 }

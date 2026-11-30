@@ -38,7 +38,7 @@ function MainContent() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 lg:p-8 bg-[#080b11]">
+    <div className="flex-1 overflow-y-auto p-6 lg:p-8 bg-slate-50 dark:bg-[#080b11] transition-colors">
       <div className="max-w-7xl mx-auto">
         {renderActivePage()}
       </div>
@@ -49,7 +49,7 @@ function MainContent() {
 export default function App() {
   return (
     <ForensicProvider>
-      <div className="min-h-screen flex flex-col bg-[#080b11] text-slate-100">
+      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#080b11] text-slate-900 dark:text-slate-100 transition-colors">
         <Navbar />
         <div className="flex-1 flex overflow-hidden">
           <Sidebar />
