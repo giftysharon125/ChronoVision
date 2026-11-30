@@ -9,19 +9,22 @@ import {
   Cctv, 
   CheckCircle2, 
   Terminal,
-  AlertTriangle
+  AlertTriangle,
+  Server
 } from 'lucide-react';
 import { useForensic } from '../context/ForensicContext';
+import { askInvestigationApi } from '../services/api';
 
 export default function InvestigationAssistant() {
-  const { events, cameras } = useForensic();
+  const { events, cameras, backendConnected } = useForensic();
 
   const [inputQuery, setInputQuery] = useState('');
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
       text: 'Forensic Investigation AI initialized. I have indexed the reconciled multi-camera timeline events across CAM-01, CAM-02, and CAM-03. You can query entity movements, chronological sequences, camera coverage, or specific time windows.',
-      citedEvents: []
+      citedEvents: [],
+      engine: 'System Init'
     }
   ]);
   const [isSearching, setIsSearching] = useState(false);
@@ -33,8 +36,8 @@ export default function InvestigationAssistant() {
     "Show movements for PERSON-01 across all cameras"
   ];
 
-  // Grounded rule-based reasoning engine on timeline events
-  const executeQuery = (query) => {
+  // Client-side rule-based fallback
+  const executeLocalQuery = (query) => {
     const q = query.toLowerCase();
     let reply = "";
     let cited = [];
@@ -48,7 +51,7 @@ export default function InvestigationAssistant() {
       const match = events.filter(e => e.camera === 'CAM-01' || e.zone.toLowerCase().includes('lobby') || e.zone.toLowerCase().includes('turnstile'));
       if (match.length > 0) {
         reply = `Camera CAM-01 (Main Lobby Entrance) recorded ${match.length} events:\n\n` +
-          match.map(e => `&bull; At ${e.correctedTime.split('T')[1]}, ${e.entityId} was detected at ${e.zone} (${(e.confidence * 100).toFixed(0)}% confidence).`).join('\n');
+          match.map(e => `• At ${e.correctedTime.split('T')[1]}, ${e.entityId} was detected at ${e.zone} (${(e.confidence * 100).toFixed(0)}% confidence).`).join('\n');
         cited = match;
       } else {
         reply = "No person detections or events are recorded in the lobby entrance area within the uploaded footage.";
@@ -57,7 +60,7 @@ export default function InvestigationAssistant() {
       const match = events.filter(e => e.zone.toLowerCase().includes('door') || e.zone.toLowerCase().includes('office') || e.camera === 'CAM-02');
       if (match.length > 0) {
         reply = `Camera CAM-02 (Corridor 2F Central) recorded an event near the door:\n\n` +
-          match.map(e => `&bull; At reconciled time ${e.correctedTime.split('T')[1]} (Recorded: ${e.recordedTime.split('T')[1]}), ${e.entityId} was logged performing '${e.type}' in ${e.zone}.`).join('\n');
+          match.map(e => `• At reconciled time ${e.correctedTime.split('T')[1]} (Recorded: ${e.recordedTime.split('T')[1]}), ${e.entityId} was logged performing '${e.type}' in ${e.zone}.`).join('\n');
         cited = match;
       } else {
         reply = "No events near doors or office entries were identified in the reconciled dataset.";
@@ -71,10 +74,10 @@ export default function InvestigationAssistant() {
       reply = "The current reconciled surveillance timeline does not contain verified forensic evidence to answer this query. All answers must strictly cite stored camera detections without extrapolation.";
     }
 
-    return { reply, cited };
+    return { reply, cited, engine: "local_rule_engine" };
   };
 
-  const handleSend = (textToSend) => {
+  const handleSend = async (textToSend) => {
     const query = textToSend || inputQuery;
     if (!query.trim()) return;
 
@@ -83,16 +86,50 @@ export default function InvestigationAssistant() {
     setInputQuery('');
     setIsSearching(true);
 
-    setTimeout(() => {
-      const { reply, cited } = executeQuery(query);
-      const assistantMessage = {
+    try {
+      if (backendConnected) {
+        // Query backend FastAPI endpoint
+        const res = await askInvestigationApi(query);
+        const mappedCited = (res.cited_events || []).map(e => ({
+          id: e.id,
+          entityId: e.entity_id,
+          camera: e.camera,
+          recordedTime: e.recorded_time,
+          correctedTime: e.corrected_time,
+          type: e.type,
+          confidence: e.confidence,
+          zone: e.zone,
+          sourceVideo: e.source_video
+        }));
+
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          text: res.reply,
+          citedEvents: mappedCited,
+          engine: res.engine_used
+        }]);
+      } else {
+        // Fallback local query
+        const localRes = executeLocalQuery(query);
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          text: localRes.reply,
+          citedEvents: localRes.cited,
+          engine: 'client_fallback'
+        }]);
+      }
+    } catch (err) {
+      console.warn("Backend query failed, falling back to local query engine:", err);
+      const fallback = executeLocalQuery(query);
+      setMessages(prev => [...prev, {
         role: 'assistant',
-        text: reply,
-        citedEvents: cited
-      };
-      setMessages(prev => [...prev, assistantMessage]);
+        text: fallback.reply,
+        citedEvents: fallback.cited,
+        engine: 'client_fallback'
+      }]);
+    } finally {
       setIsSearching(false);
-    }, 600);
+    }
   };
 
   return (
@@ -113,8 +150,9 @@ export default function InvestigationAssistant() {
           <Terminal className="w-4 h-4 text-teal-400" />
           <span>Strict Anti-Hallucination Policy: Responses cite stored timeline detections only. If unobserved, AI states 'no evidence'.</span>
         </div>
-        <span className="text-[11px] text-teal-400 bg-teal-950 px-2 py-0.5 rounded border border-teal-800">
-          Ollama / Rule-Engine Mode
+        <span className="text-[11px] text-teal-400 bg-teal-950 px-2 py-0.5 rounded border border-teal-800 flex items-center space-x-1">
+          <Server className="w-3 h-3" />
+          <span>{backendConnected ? 'FastAPI Backend Grounded' : 'Client Deterministic Engine'}</span>
         </span>
       </div>
 
@@ -133,8 +171,20 @@ export default function InvestigationAssistant() {
                     ? 'bg-teal-600 text-slate-950 font-semibold' 
                     : 'bg-slate-900 border border-slate-800 text-slate-200'
                 }`}>
-                  <div className="text-[10px] text-slate-400 mb-1 flex items-center space-x-1 uppercase font-bold">
-                    {m.role === 'user' ? <span>Investigator</span> : <span className="text-teal-400 flex items-center space-x-1"><BrainCircuit className="w-3 h-3" /><span>ChronoVision Core</span></span>}
+                  <div className="text-[10px] text-slate-400 mb-1 flex items-center justify-between uppercase font-bold">
+                    {m.role === 'user' ? (
+                      <span>Investigator</span>
+                    ) : (
+                      <span className="text-teal-400 flex items-center space-x-1">
+                        <BrainCircuit className="w-3 h-3" />
+                        <span>ChronoVision Core</span>
+                      </span>
+                    )}
+                    {m.engine && (
+                      <span className="text-[9px] text-slate-500 font-mono lowercase">
+                        [{m.engine}]
+                      </span>
+                    )}
                   </div>
                   <div className="whitespace-pre-line leading-relaxed font-sans text-sm">
                     {m.text}
@@ -147,7 +197,7 @@ export default function InvestigationAssistant() {
                       {m.citedEvents.map((c) => (
                         <div key={c.id} className="p-1.5 rounded bg-slate-950/80 border border-slate-800 text-slate-300 flex justify-between">
                           <span>{c.id} &bull; {c.camera} ({c.zone})</span>
-                          <span className="text-teal-300">{c.correctedTime.split('T')[1]} ({(c.confidence * 100).toFixed(0)}%)</span>
+                          <span className="text-teal-300">{c.correctedTime.split('T')[1]} ({Math.round(c.confidence * 100)}%)</span>
                         </div>
                       ))}
                     </div>
@@ -158,7 +208,7 @@ export default function InvestigationAssistant() {
             {isSearching && (
               <div className="flex items-center space-x-2 text-slate-400 text-xs font-mono">
                 <div className="w-3 h-3 border-2 border-teal-400 border-t-transparent rounded-full animate-spin"></div>
-                <span>Cross-referencing camera indices & time reconciliations...</span>
+                <span>Querying forensic timeline database...</span>
               </div>
             )}
           </div>

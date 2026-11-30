@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, Clock, Radio, Activity, Terminal } from 'lucide-react';
+import { ShieldAlert, Clock, Radio, Activity, Terminal, Server } from 'lucide-react';
 import { useForensic } from '../context/ForensicContext';
 
 export default function Navbar() {
-  const { systemSyncStatus } = useForensic();
+  const { systemSyncStatus, backendConnected } = useForensic();
   const [currentTime, setCurrentTime] = useState(new Date().toTimeString().split(' ')[0]);
 
   useEffect(() => {
@@ -45,7 +45,17 @@ export default function Navbar() {
       </div>
 
       {/* Right Controls & Status */}
-      <div className="flex items-center space-x-4">
+      <div className="flex items-center space-x-3">
+        {/* FastAPI Backend Status */}
+        <div className={`flex items-center space-x-1.5 px-2.5 py-1 rounded text-xs font-mono border ${
+          backendConnected 
+            ? 'bg-emerald-950/50 text-emerald-300 border-emerald-700/50' 
+            : 'bg-amber-950/40 text-amber-300 border-amber-800/40'
+        }`}>
+          <Server className="w-3.5 h-3.5" />
+          <span>{backendConnected ? 'FASTAPI: ONLINE' : 'LOCAL MODE'}</span>
+        </div>
+
         {/* Sync Status Badge */}
         <div className="hidden sm:flex items-center space-x-2 px-3 py-1 rounded bg-teal-950/40 border border-teal-500/30 text-teal-300 text-xs font-mono">
           <Radio className="w-3.5 h-3.5 text-teal-400 animate-ping" />
@@ -55,7 +65,7 @@ export default function Navbar() {
         {/* System Time */}
         <div className="flex items-center space-x-2 text-xs font-mono bg-slate-900 border border-slate-800 px-3 py-1.5 rounded text-slate-300">
           <Clock className="w-3.5 h-3.5 text-cyan-400" />
-          <span>{currentTime} UTC+5:30</span>
+          <span>{currentTime}</span>
         </div>
       </div>
     </header>

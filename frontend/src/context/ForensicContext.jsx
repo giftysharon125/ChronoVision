@@ -1,10 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { 
+  checkBackendHealth, 
+  fetchCameras, 
+  fetchVideos, 
+  fetchEvents, 
+  updateCameraOffsetApi 
+} from '../services/api';
 
 const ForensicContext = createContext();
 
 export const initialCameras = [
   { id: 'CAM-01', name: 'Main Lobby Entrance', location: 'Building A - North', resolution: '1080p', status: 'Online', clockOffsetSec: -12.5, recordedStart: '2026-11-29T20:00:00' },
-  { id: 'CAM-02', name: 'Corridor 2F Central', location: 'Building A - 2nd Floor', resolution: '720p', status: 'Online', clockOffsetSec: +45.0, recordedStart: '2026-11-29T20:02:15' },
+  { id: 'CAM-02', name: 'Corridor 2F Central', location: 'Building A - 2nd Floor', resolution: '720p', status: 'Online', clockOffsetSec: 45.0, recordedStart: '2026-11-29T20:02:15' },
   { id: 'CAM-03', name: 'Emergency Exit Stairwell', location: 'Building B - Stairwell 3', resolution: '1080p', status: 'Idle', clockOffsetSec: 0.0, recordedStart: '2026-11-29T20:01:30' },
 ];
 
@@ -101,11 +108,110 @@ export const ForensicProvider = ({ children }) => {
   const [events, setEvents] = useState(initialEvents);
   const [selectedEvent, setSelectedEvent] = useState(initialEvents[0]);
   const [systemSyncStatus, setSystemSyncStatus] = useState('Synchronized (3 Cameras)');
+  const [backendConnected, setBackendConnected] = useState(false);
 
-  // Helper to update camera offset
-  const updateCameraOffset = (cameraId, offsetSec) => {
-    setCameras(prev => prev.map(c => c.id === cameraId ? { ...c, clockOffsetSec: parseFloat(offsetSec) || 0 } : c));
-    setVideos(prev => prev.map(v => v.assignedCamera === cameraId ? { ...v, simulatedOffsetSec: parseFloat(offsetSec) || 0 } : v));
+  // Sync state from FastAPI Backend
+  const reloadFromBackend = async () => {
+    try {
+      const health = await checkBackendHealth();
+      if (health.online) {
+        setBackendConnected(true);
+
+        const [camData, vidData, evtData] = await Promise.all([
+          fetchCameras(),
+          fetchVideos(),
+          fetchEvents()
+        ]);
+
+        if (camData && camData.length > 0) {
+          setCameras(camData.map(c => ({
+            id: c.id,
+            name: c.name,
+            location: c.location,
+            resolution: c.resolution,
+            status: c.status,
+            clockOffsetSec: c.clock_offset_sec,
+            recordedStart: c.recorded_start
+          })));
+        }
+
+        if (vidData && vidData.length > 0) {
+          setVideos(vidData.map(v => ({
+            id: v.id,
+            name: v.name,
+            size: v.size,
+            duration: v.duration,
+            fps: v.fps,
+            assignedCamera: v.assigned_camera,
+            recordedTime: v.recorded_time,
+            simulatedOffsetSec: v.simulated_offset_sec,
+            status: v.status
+          })));
+        }
+
+        if (evtData && evtData.length > 0) {
+          const mappedEvts = evtData.map(e => ({
+            id: e.id,
+            entityId: e.entity_id,
+            camera: e.camera,
+            recordedTime: e.recorded_time,
+            correctedTime: e.corrected_time,
+            type: e.type,
+            confidence: e.confidence,
+            zone: e.zone,
+            bbox: e.bbox,
+            sourceVideo: e.source_video
+          }));
+          setEvents(mappedEvts);
+          if (!selectedEvent && mappedEvts.length > 0) {
+            setSelectedEvent(mappedEvts[0]);
+          }
+        }
+      } else {
+        setBackendConnected(false);
+      }
+    } catch (err) {
+      console.warn("Backend not yet connected; using local fallback state", err);
+      setBackendConnected(false);
+    }
+  };
+
+  useEffect(() => {
+    reloadFromBackend();
+    const interval = setInterval(reloadFromBackend, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Update offset both locally and on backend
+  const updateCameraOffset = async (cameraId, offsetSec) => {
+    const numericOffset = parseFloat(offsetSec) || 0;
+    // Local optimistic update
+    setCameras(prev => prev.map(c => c.id === cameraId ? { ...c, clockOffsetSec: numericOffset } : c));
+    setVideos(prev => prev.map(v => v.assignedCamera === cameraId ? { ...v, simulatedOffsetSec: numericOffset } : v));
+
+    try {
+      if (backendConnected) {
+        await updateCameraOffsetApi(cameraId, numericOffset);
+        // Reload recomputed event timestamps from backend
+        const updatedEvts = await fetchEvents();
+        if (updatedEvts && updatedEvts.length > 0) {
+          setEvents(updatedEvts.map(e => ({
+            id: e.id,
+            entityId: e.entity_id,
+            camera: e.camera,
+            recordedTime: e.recorded_time,
+            correctedTime: e.corrected_time,
+            type: e.type,
+            confidence: e.confidence,
+            zone: e.zone,
+            bbox: e.bbox,
+            sourceVideo: e.source_video
+          })));
+        }
+      }
+    } catch (e) {
+      console.error("Failed to sync offset to backend", e);
+    }
   };
 
   const addUploadedVideo = (newVideo) => {
@@ -126,6 +232,8 @@ export const ForensicProvider = ({ children }) => {
       setSelectedEvent,
       systemSyncStatus,
       setSystemSyncStatus,
+      backendConnected,
+      reloadFromBackend,
       updateCameraOffset,
       addUploadedVideo
     }}>
