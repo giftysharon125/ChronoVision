@@ -5,9 +5,10 @@ import {
   Sliders, 
   ShieldCheck, 
   Info, 
-  Maximize2,
-  Tag,
-  Crosshair
+  Crosshair,
+  Compass,
+  Radio,
+  Layers
 } from 'lucide-react';
 import { useForensic } from '../context/ForensicContext';
 
@@ -25,31 +26,36 @@ export default function AIDetection() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="pb-2 border-b border-slate-800">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-100 flex items-center space-x-2">
-          <span>AI Vision Detection & Intra-Video Tracking</span>
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          YOLOv8 deep learning person bounding box inference combined with ByteTrack intra-camera trajectory association.
-        </p>
-      </div>
-
-      {/* Forensic Distinction Notice */}
-      <div className="p-4 rounded-xl bg-teal-950/30 border border-teal-800/40 text-teal-200 text-xs flex items-start space-x-3">
-        <Info className="w-5 h-5 text-teal-400 flex-shrink-0 mt-0.5" />
-        <div className="leading-relaxed">
-          <span className="font-semibold text-teal-300">Intra-Camera vs Cross-Camera Tracking Architecture: </span>
-          ByteTrack maintains continuous trajectory tracking IDs (e.g. Track #1) exclusively <em>within</em> the coordinate space of a single video stream. Cross-camera identity reconciliation requires appearance-based feature embeddings (Re-ID), avoiding false continuity assumptions across disparate camera lenses.
+      <div className="pb-3 border-b border-white/[0.07] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center space-x-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#00f5d4] shadow-[0_0_8px_#00f5d4] animate-pulse"></span>
+            <h1 className="text-2xl font-black tracking-tight text-white font-mono flex items-center space-x-2">
+              <span>TARGET ACQUISITION & INTRA-CAMERA TRACKING</span>
+            </h1>
+          </div>
+          <p className="text-xs text-slate-400 mt-1 font-mono">
+            YOLOv8 deep learning bounding box inference &bull; ByteTrack intra-camera continuous trajectory association
+          </p>
         </div>
       </div>
 
-      {/* Control Bar: Confidence Threshold & Filter */}
-      <div className="bg-[#0f172a] border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Forensic Distinction Notice */}
+      <div className="p-4 rounded-2xl bg-[#090d15] border border-white/[0.07] text-slate-300 text-xs flex items-start space-x-3 shadow-hud-card">
+        <Info className="w-5 h-5 text-[#00f5d4] flex-shrink-0 mt-0.5" />
+        <div className="leading-relaxed font-mono text-[11px]">
+          <span className="font-bold text-[#00f5d4]">DRONE TELEMETRY LOGIC: </span>
+          ByteTrack maintains trajectory IDs exclusively within a single camera's frame bounds. Cross-sensor target identity is reconciled via appearance embeddings (Re-ID), avoiding false continuity assumptions across disparate optical perspectives.
+        </div>
+      </div>
+
+      {/* Control Bar: Precision Threshold & Sensor Filter */}
+      <div className="bg-[#090d15] border border-white/[0.07] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-hud-card">
         <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2">
-            <Sliders className="w-4 h-4 text-teal-400" />
-            <span className="text-xs font-mono uppercase text-slate-400">Min Detection Confidence:</span>
-            <span className="text-xs font-mono font-bold text-teal-300">{(confThreshold * 100).toFixed(0)}%</span>
+          <div className="flex items-center space-x-2 font-mono text-xs">
+            <Sliders className="w-4 h-4 text-[#00f5d4]" />
+            <span className="text-slate-400 uppercase font-bold">Lock-On Threshold:</span>
+            <span className="font-bold text-[#00f5d4]">{(confThreshold * 100).toFixed(0)}%</span>
           </div>
           <input 
             type="range" 
@@ -58,18 +64,18 @@ export default function AIDetection() {
             step="0.01" 
             value={confThreshold} 
             onChange={(e) => setConfThreshold(parseFloat(e.target.value))}
-            className="w-36 accent-teal-500 cursor-pointer"
+            className="w-36 accent-[#00f5d4] cursor-pointer"
           />
         </div>
 
-        <div className="flex items-center space-x-2">
-          <span className="text-xs font-mono uppercase text-slate-400">Camera Filter:</span>
+        <div className="flex items-center space-x-2 font-mono text-xs">
+          <span className="text-slate-400 uppercase font-bold">Sensor Node:</span>
           <select 
             value={selectedCamFilter}
             onChange={(e) => setSelectedCamFilter(e.target.value)}
-            className="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-slate-200 focus:border-teal-500 outline-none"
+            className="px-3.5 py-1.5 bg-[#0c121d] border border-white/[0.1] rounded-xl text-xs font-mono text-white focus:border-[#00f5d4] outline-none"
           >
-            <option value="ALL">All Cameras ({cameras.length})</option>
+            <option value="ALL">All Sensors ({cameras.length})</option>
             {cameras.map(c => (
               <option key={c.id} value={c.id}>{c.id} - {c.name}</option>
             ))}
@@ -77,78 +83,80 @@ export default function AIDetection() {
         </div>
       </div>
 
-      {/* Detection Cards Grid with Visual Bounding Box Preview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+      {/* Target Lock Feed Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {filteredEvents.map((evt) => (
-          <div key={evt.id} className="bg-[#0f172a] border border-slate-800 rounded-xl overflow-hidden hover:border-slate-700 transition-all">
-            {/* Visual Simulated Frame with Canvas Overlay */}
-            <div className="relative h-56 bg-slate-950 flex items-center justify-center border-b border-slate-800 overflow-hidden">
-              {/* Grid texture for surveillance aesthetic */}
-              <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:24px_24px]"></div>
-              
+          <div key={evt.id} className="relative bg-[#090d15] border border-white/[0.08] rounded-2xl overflow-hidden hover:border-[#00f5d4]/40 transition-all shadow-hud-card">
+            {/* Visual Simulated Frame with Drone Reticle HUD */}
+            <div className="relative h-60 bg-[#04060a] flex items-center justify-center border-b border-white/[0.07] overflow-hidden select-none">
+              <div className="hud-corner-tl m-2"></div>
+              <div className="hud-corner-tr m-2"></div>
+              <div className="hud-corner-bl m-2"></div>
+              <div className="hud-corner-br m-2"></div>
+
               {/* Surveillance OSD Header */}
-              <div className="absolute top-2 left-3 right-3 flex justify-between items-center text-[10px] font-mono text-teal-400/90 z-10">
-                <span className="bg-slate-950/80 px-2 py-0.5 rounded border border-teal-500/20 flex items-center space-x-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
-                  <span>FEED: {evt.camera}</span>
+              <div className="absolute top-3 left-4 right-4 flex justify-between items-center text-[10px] font-mono text-[#00f5d4] z-10">
+                <span className="bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[#00f5d4]/30 flex items-center space-x-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#ff3366] animate-ping"></span>
+                  <span className="font-bold">SENSOR: {evt.camera}</span>
                 </span>
-                <span className="bg-slate-950/80 px-2 py-0.5 rounded border border-slate-800 text-slate-300">
-                  {evt.correctedTime} (UTC)
+                <span className="bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10 text-slate-300 font-bold">
+                  {evt.correctedTime}
                 </span>
               </div>
 
-              {/* Bounding Box Graphic */}
+              {/* Target Bounding Box Overlay */}
               <div 
-                className="absolute border-2 border-teal-400 bg-teal-500/10 rounded flex flex-col justify-between p-1 shadow-[0_0_15px_rgba(20,184,166,0.2)]"
+                className="absolute border-2 border-[#00f5d4] bg-[#00f5d4]/10 rounded-lg flex flex-col justify-between p-1.5 shadow-[0_0_20px_rgba(0,245,212,0.3)]"
                 style={{
-                  top: '20%',
-                  left: '30%',
-                  width: '38%',
-                  height: '65%'
+                  top: '18%',
+                  left: '32%',
+                  width: '36%',
+                  height: '68%'
                 }}
               >
-                <div className="bg-teal-500 text-slate-950 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded w-fit flex items-center space-x-1">
-                  <Crosshair className="w-2.5 h-2.5" />
-                  <span>person #1 ({(evt.confidence * 100).toFixed(0)}%)</span>
+                <div className="bg-[#00f5d4] text-slate-950 text-[10px] font-mono font-black px-1.5 py-0.5 rounded w-fit flex items-center space-x-1">
+                  <Crosshair className="w-3 h-3" />
+                  <span>TARGET #1 [{(evt.confidence * 100).toFixed(0)}%]</span>
                 </div>
-                <div className="text-[9px] font-mono text-teal-300 bg-slate-950/80 px-1 py-0.2 rounded self-end">
+                <div className="text-[9px] font-mono text-[#00f5d4] bg-black/85 px-1.5 py-0.5 rounded self-end font-bold border border-[#00f5d4]/30">
                   ByteTrack: ID-104
                 </div>
               </div>
 
-              {/* Crosshair Center */}
-              <div className="text-slate-700 font-mono text-xs select-none">
-                SIMULATED CCTV SENSOR FRAME [1080p]
+              {/* Drone Sensor Watermark */}
+              <div className="text-slate-700 font-mono text-xs tracking-wider">
+                TACTICAL CCTV SENSOR [1080p // 30 FPS]
               </div>
             </div>
 
-            {/* Event Metadata */}
-            <div className="p-4 space-y-3">
+            {/* Target Metadata Card Footer */}
+            <div className="p-5 space-y-3 font-mono text-xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-mono font-bold text-teal-400">{evt.id}</span>
-                  <h3 className="text-sm font-semibold text-slate-200">{evt.type}</h3>
+                  <span className="text-[11px] font-extrabold text-[#00f5d4]">{evt.id}</span>
+                  <h3 className="text-sm font-bold text-white tracking-wide">{evt.type}</h3>
                 </div>
-                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-teal-950 border border-teal-800 text-teal-300">
-                  Entity: {evt.entityId}
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#00f5d4]/10 border border-[#00f5d4]/30 text-[#00f5d4]">
+                  Target: {evt.entityId}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono text-slate-400 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
+              <div className="grid grid-cols-2 gap-2 text-slate-400 bg-[#0c121e] p-3 rounded-xl border border-white/[0.06] text-[11px]">
                 <div>
-                  <span className="text-slate-500 block text-[10px]">ZONE / LOCATION:</span>
-                  <span className="text-slate-200">{evt.zone}</span>
+                  <span className="text-slate-500 block text-[9px]">ZONE / LOCATION:</span>
+                  <span className="text-white font-semibold">{evt.zone}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">DETECTION CONFIDENCE:</span>
-                  <span className="text-emerald-400 font-bold">{(evt.confidence * 100).toFixed(1)}% (High)</span>
+                  <span className="text-slate-500 block text-[9px]">TARGET ACQUISITION:</span>
+                  <span className="text-emerald-400 font-bold">{(evt.confidence * 100).toFixed(1)}% (LOCK)</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">RECORDED TIMESTAMP:</span>
+                  <span className="text-slate-500 block text-[9px]">RECORDED OSD:</span>
                   <span className="text-slate-300">{evt.recordedTime}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">SOURCE CONTAINER:</span>
+                  <span className="text-slate-500 block text-[9px]">PAYLOAD REFERENCE:</span>
                   <span className="text-slate-300 truncate">{evt.sourceVideo}</span>
                 </div>
               </div>
